@@ -1,0 +1,14 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": ["firebase.json", "*.md", "firestore.rules", "**/.*", "_src/**", "tools/**", "narration/**", "incoming/**", "LICENSE"],
+    "headers": [
+      { "source": "**/*.@(js|css|html|webmanifest)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+      { "source": "data/**", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] },
+      { "source": "data/audio.json", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+      { "source": "audio/**", "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }] },
+      { "source": "img/**", "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }] }
+    ]
+  },
+  "firestore": { "rules": "firestore.rules", "location": "australia-southeast1" }
+}

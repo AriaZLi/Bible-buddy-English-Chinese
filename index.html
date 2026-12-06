@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bible Buddy · 圣经伙伴</title>
+<meta name="theme-color" content="#1d1a16">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Noto+Serif+SC:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=8">
+</head>
+<body>
+<div id="bg" aria-hidden="true"><div id="bgImg"></div><div id="bgShade"></div></div>
+
+<header id="top">
+  <div class="brand"><span class="logo">✦</span> Bible Buddy <span class="zh">圣经伙伴</span></div>
+  <form id="goForm" class="go" autocomplete="off">
+    <input id="refInput" type="search" placeholder="Genesis 1:3" aria-label="Go to passage">
+    <button type="submit">Go</button>
+  </form>
+  <div class="pickers">
+    <select id="bookSel" aria-label="Book"></select>
+    <select id="chSel" aria-label="Chapter"></select>
+  </div>
+  <div class="seg" id="langSeg" role="group" aria-label="Language">
+    <button data-lang="en">EN</button><button data-lang="both">Both 双语</button><button data-lang="zh">中文</button>
+  </div>
+  <div class="actions">
+    <button id="picBtn" class="pill" title="View the picture">🖼 <span>Picture</span></button>
+    <button id="readBtn" class="pill" title="Read aloud">🔊 <span>Read</span></button>
+    <button id="notesBtn" class="pill" title="Notes">📝 <span>Notes</span></button>
+    <button id="offlinePill" class="pill" title="Use without internet 离线使用" aria-label="Offline">⬇</button>
+    <button id="aboutBtn" class="pill" title="About 关于" aria-label="About">?</button>
+    <button id="authBtn" class="pill ghost" hidden></button>
+  </div>
+</header>
+
+<main id="main">
+  <article id="reader" class="card">
+    <div class="chapnav">
+      <button id="prevCh" class="nav" aria-label="Previous chapter">‹</button>
+      <h1 id="title"></h1>
+      <button id="nextCh" class="nav" aria-label="Next chapter">›</button>
+    </div>
+    <p id="hint" class="hint">Tap a verse to select it. For several verses, tap ↔ Range, then the last verse. 点选一节经文；选多节请点“范围”，再点最后一节。</p>
+    <div id="verses"></div>
+    <div class="chapnav bottom">
+      <button id="prevCh2" class="nav">‹ Previous</button>
+      <button id="nextCh2" class="nav">Next ›</button>
+    </div>
+  </article>
+</main>
+
+<!-- selection bar -->
+<div id="selBar" class="bar" hidden>
+  <strong id="selRef"></strong>
+  <button id="selRange">↔ Range 范围</button>
+  <button id="selRead">🔊 Read</button>
+  <button id="selNote">📝 Note</button>
+  <button id="selOnly">Show only</button>
+  <button id="selCopy">Copy</button>
+  <button id="selClear" aria-label="Clear selection">✕</button>
+</div>
+
+<!-- read-aloud bar -->
+<div id="ttsBar" class="bar" hidden>
+  <button id="ttsPlay" aria-label="Pause">⏸</button>
+  <button id="ttsStop" aria-label="Stop">⏹</button>
+  <span id="ttsWhere" class="muted"></span>
+  <label title="English speed">EN speed <input id="rateEn" type="range" min="0.5" max="1.3" step="0.05" value="0.75"></label>
+  <label title="Chinese speed">中文语速 <input id="rateZh" type="range" min="0.5" max="1.3" step="0.05" value="0.9"></label>
+  <select id="voiceEn" aria-label="English voice"></select>
+  <select id="voiceZh" aria-label="Chinese voice"></select>
+</div>
+
+<!-- notes drawer -->
+<aside id="drawer" aria-label="Notes" hidden>
+  <div class="drawer-head">
+    <h2>Notes 笔记</h2>
+    <span id="syncTag" class="tag"></span>
+    <button id="drawerClose" class="x" aria-label="Close">✕</button>
+  </div>
+
+  <div id="signInGate" class="gate" hidden>
+    <div class="gate-icon">📝</div>
+    <h3>Keep your notes · 保存你的笔记</h3>
+    <p>Sign in with Google to write notes and keep them safe on all your devices.<br>用 Google 登录后即可记笔记，并在所有设备上同步。</p>
+    <button type="button" id="gateSignIn" class="gbtn"><span class="g">G</span> Sign in with Google</button>
+  </div>
+
+  <div id="notesBody">
+  <form id="noteForm" class="noteform">
+    <input type="hidden" id="nId">
+    <label>Passage 经文<input id="nRef" placeholder="Genesis 1:3-5" required></label>
+    <div class="row">
+      <label>Teacher 讲员<input id="nTeacher" list="teacherList" placeholder="e.g. Pastor Lee"></label>
+      <label>Lesson 课程<input id="nLesson" list="lessonList" placeholder="e.g. Esther week 3"></label>
+    </div>
+    <label>Date &amp; time 日期<input id="nAt" type="datetime-local" required></label>
+    <label>Note 笔记<textarea id="nText" rows="5" placeholder="What did you learn?" required></textarea></label>
+    <div class="row end">
+      <button type="button" id="nCancel" class="ghost" hidden>Cancel edit</button>
+      <button type="submit" id="nSave">Save note</button>
+    </div>
+    <datalist id="teacherList"></datalist><datalist id="lessonList"></datalist>
+  </form>
+
+  <div class="search">
+    <input id="qText" type="search" placeholder="Search words 搜索…">
+    <div class="row">
+      <select id="qTeacher"><option value="">All teachers</option></select>
+      <select id="qLesson"><option value="">All lessons</option></select>
+    </div>
+    <div class="row">
+      <label class="small">From <input id="qFrom" type="date"></label>
+      <label class="small">To <input id="qTo" type="date"></label>
+    </div>
+    <div class="row between small">
+      <span id="qCount" class="muted"></span>
+      <span><button type="button" id="qThisCh" class="link">This chapter</button> · <button type="button" id="qReset" class="link">Clear filters</button> · <button type="button" id="exportBtn" class="link">Export</button></span>
+    </div>
+  </div>
+  <ol id="noteList" class="notes"></ol>
+  </div>
+</aside>
+
+<dialog id="about">
+  <h2>Bible Buddy · 圣经伙伴</h2>
+  <p class="muted">Version 1.0 · November 2026 · 版本 1.0</p>
+  <p>Developed by <strong>Aria Z Li</strong> and <strong>Claude</strong> (Anthropic's AI assistant).<br>由 <strong>Aria Z Li</strong> 与 <strong>Claude</strong>（Anthropic 的 AI 助手）共同开发。</p>
+  <h3>Bible texts 经文版本</h3>
+  <ul>
+    <li><strong>English:</strong> King James Version (KJV), public domain.</li>
+    <li><strong>中文：</strong>新标点和合本（简体）Chinese Union Version, public domain (text from eBible.org).</li>
+  </ul>
+  <p class="small muted">In a few places the Chinese Union Version joins two verses into one; the app notes this under the verse. 和合本有少数经节与上节合并，已在该节标注。</p>
+  <p class="small muted">Chapter pictures are AI-generated artwork (OpenAI). 章节背景图由 AI 生成。</p>
+  <h3 id="offlineHead">Use without internet 离线使用</h3>
+  <div id="offlineBox" class="offline">
+    <button type="button" id="offlineAll" class="obtn">⬇ Make it offline available. <span class="osize">About … needed.</span></button>
+    <button type="button" id="offlineLite" class="link">Text and pictures only (no recorded voices), about … needed</button>
+    <div id="offlineProg" class="oprog" hidden><div id="offlineBar"></div></div>
+    <p id="offlineMsg" class="small muted"></p>
+    <button type="button" id="offlineRemove" class="link" hidden>Remove the offline copy 删除离线内容</button>
+  </div>
+  <h3>Found a mistake? 发现错误？</h3>
+  <p>Please email 请发邮件至 <a href="mailto:aria135246@gmail.com?subject=Bible%20Buddy">aria135246@gmail.com</a></p>
+  <form method="dialog" class="row end"><button class="ghost">Close 关闭</button></form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="firebase-config.js?v=8"></script>
+<script type="module" src="app.js?v=8"></script>
+</body>
+</html>
