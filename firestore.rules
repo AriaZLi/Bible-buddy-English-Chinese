@@ -3,7 +3,23 @@ service cloud.firestore {
   match /databases/{database}/documents {
     // Each signed-in user can read and write only their own notes.
     match /users/{uid}/notes/{noteId} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validNote(request.resource.data);
+    }
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Keep notes to a sensible shape and size, so a stranger who signs in
+    // cannot fill the free database quota with huge documents.
+    function validNote(d) {
+      return d.keys().size() <= 20
+        && d.get('text', '') is string && d.get('text', '').size() <= 50000
+        && d.get('teacher', '') is string && d.get('teacher', '').size() <= 200
+        && d.get('lesson', '') is string && d.get('lesson', '').size() <= 200
+        && d.get('refText', '') is string && d.get('refText', '').size() <= 200
+        && d.get('refZh', '') is string && d.get('refZh', '').size() <= 200;
     }
   }
 }

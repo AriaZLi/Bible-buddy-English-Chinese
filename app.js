@@ -497,9 +497,19 @@ function filters() {
   };
 }
 function highlight(text, words) {
-  let h = esc(text);
-  for (const w of words) h = h.replace(new RegExp(esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), (m) => `<mark>${m}</mark>`);
-  return h;
+  // Match on the plain text in one pass, then escape each piece, so search words
+  // can never land inside HTML entities or tags.
+  const raw = String(text ?? "");
+  const ws = words.filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!ws.length) return esc(raw);
+  const re = new RegExp(ws.join("|"), "gi");
+  let h = "", last = 0;
+  for (const m of raw.matchAll(re)) {
+    if (!m[0]) continue;
+    h += esc(raw.slice(last, m.index)) + `<mark>${esc(m[0])}</mark>`;
+    last = m.index + m[0].length;
+  }
+  return h + esc(raw.slice(last));
 }
 function renderNotes() {
   const f = filters();
@@ -527,7 +537,7 @@ function renderNotes() {
     const d = new Date(n.at);
     const when = d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
     const meta = [when, n.teacher && "👤 " + esc(n.teacher), n.lesson && "📖 " + esc(n.lesson)].filter(Boolean).join(" · ");
-    return `<li class="note" data-id="${n.id}">
+    return `<li class="note" data-id="${esc(n.id)}">
       <div class="head"><button class="ref" data-act="open">${highlight(n.refText, f.words)}</button><span class="meta">${esc(n.refZh || "")}</span></div>
       <div class="meta">${meta}</div>
       <div class="body">${highlight(n.text, f.words)}</div>
