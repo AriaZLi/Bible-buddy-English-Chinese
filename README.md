@@ -4,18 +4,20 @@ A free, bilingual Bible study app: the King James Version with the Chinese Union
 
 **Try it:** https://bible-buddy-8ee8b.web.app (works on phones and computers; "Add to Home Screen" to install)
 
-**We need volunteer narrators!** Only Genesis and Exodus have a recorded voice so far. If you can read a chapter aloud clearly, please see [CONTRIBUTING.md](CONTRIBUTING.md) and the [narration status](NARRATION.md).
+**News (December 2026):** every chapter from Genesis to Revelation now has a recorded English voice, and the whole app (text, pictures and voices) can be saved for offline use.
+
+**Help make it better!** We'd love your ideas for making Bible Buddy easier and friendlier to use, especially for older readers and Bible study groups. Use the **"💡 Suggest an idea"** form in [Issues](../../issues/new/choose). Human narrators are still very welcome too: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Features
 - KJV English with the Chinese Union Version (新标点和合本, simplified) under each verse; show English, Chinese or both.
 - Tap a verse to select it, or select a range; or type a reference such as `Genesis 1:3-5` or `创 1:3`.
 - Notes tied to a passage, with teacher, lesson and date, searchable by words, teacher, lesson or dates. Notes need Google sign-in and sync across devices.
-- Read-aloud with the word being read highlighted. Recorded human-sounding voices where available, adjustable speed.
+- Read-aloud with the word being read highlighted, using recorded voices for every chapter (Exodus by Suno, the rest by OpenAI), with adjustable speed.
 - A painting for every book, and for every chapter of Genesis, Ruth, Esther, Jonah, Daniel, John and Psalms.
-- Works offline: one tap saves the whole Bible, pictures and voices on the device.
+- Works offline: one tap saves the Bible text and pictures (61 MB); add voices book by book, or save everything (about 1.4 GB).
 
 ## How it's built
-Plain HTML, CSS and JavaScript with no build step, hosted on Firebase (free Spark plan). Google sign-in and Firestore hold each person's notes; `firestore.rules` lets people read and write only their own notes.
+Plain HTML, CSS and JavaScript with no build step, hosted on Firebase. Google sign-in and Firestore hold each person's notes; `firestore.rules` lets people read and write only their own notes.
 
 | Path | What it is |
 |---|---|

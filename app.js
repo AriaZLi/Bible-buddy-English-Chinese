@@ -1,4 +1,4 @@
-import { createStore } from "./store.js?v=9";
+import { createStore } from "./store.js?v=10";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -611,6 +611,7 @@ async function renderOffline() {
   try {
     const l = await loadOfflineList();
     $("offlineAll").querySelector(".osize").textContent = `About ${mb(l.text.bytes + l.pictures.bytes)} needed.`;
+    $("offlineEverything").textContent = `⬇ Save everything, including all recorded voices (about ${mb(l.text.bytes + l.pictures.bytes + l.voices.bytes)}, use Wi-Fi)`;
     const sel = $("offlineBook"), cur = sel.value || String(state.book);
     sel.innerHTML = state.books.map((b) => {
       const size = voiceFilesOf(l, b.id).reduce((a, [, n]) => a + n, 0);
@@ -630,12 +631,12 @@ async function makeOffline(bookId) {
   if (offlineBusy) return;
   if (!("caches" in window)) { toast("This browser can't save the app for offline use"); return; }
   offlineBusy = true;
-  $("offlineAll").disabled = $("offlineVoice").disabled = true;
+  $("offlineAll").disabled = $("offlineVoice").disabled = $("offlineEverything").disabled = true;
   $("offlineProg").hidden = false;
   let ok = false;
   try {
     const l = await loadOfflineList();
-    const files = bookId ? voiceFilesOf(l, bookId) : [...l.text.files, ...l.pictures.files];
+    const files = bookId === "all" ? [...l.text.files, ...l.pictures.files, ...l.voices.files] : bookId ? voiceFilesOf(l, bookId) : [...l.text.files, ...l.pictures.files];
     const total = files.reduce((a, [, s]) => a + s, 0);
     try { await navigator.storage?.persist?.(); } catch {}
     const est = await navigator.storage?.estimate?.().catch(() => null);
@@ -647,7 +648,7 @@ async function makeOffline(bookId) {
     for (const u of [...shellUrls(), ...FB_LIB]) { try { await cache.add(new Request(u, { cache: "reload" })); } catch {} }
     const have = new Set((await cache.keys()).map((r) => new URL(r.url).pathname.replace(/^\//, "")));
     let done = 0, doneBytes = 0, failed = 0, i = 0;
-    const what = bookId ? `${bookById(bookId).en} voices` : "Bible text and pictures";
+    const what = bookId === "all" ? "everything" : bookId ? `${bookById(bookId).en} voices` : "Bible text and pictures";
     const show = () => {
       $("offlineBar").style.width = `${(doneBytes / Math.max(1, total)) * 100}%`;
       $("offlineMsg").textContent = `Saving ${what}… ${mb(doneBytes)} of ${mb(total)} (${done} of ${files.length} files). Please keep this page open. 正在下载，请勿关闭。`;
@@ -677,16 +678,19 @@ async function makeOffline(bookId) {
     if (failed) {
       $("offlineMsg").textContent = `${failed} files didn't download. Check the internet and tap the button again to finish.`;
     } else {
-      if (bookId) localStorage.setItem("bb.offlineVoices", JSON.stringify([...new Set([...voiceBooks(), bookId])].sort((a, b) => a - b)));
+      if (bookId === "all") {
+        localStorage.setItem("bb.offline", JSON.stringify({ at: Date.now(), bytes: total }));
+        localStorage.setItem("bb.offlineVoices", JSON.stringify(state.books.map((b) => b.id)));
+      } else if (bookId) localStorage.setItem("bb.offlineVoices", JSON.stringify([...new Set([...voiceBooks(), bookId])].sort((a, b) => a - b)));
       else localStorage.setItem("bb.offline", JSON.stringify({ at: Date.now(), bytes: total }));
       ok = true;
-      toast(bookId ? `${bookById(bookId).en} voices saved 已保存` : "Ready to use offline 已可离线使用");
+      toast(bookId && bookId !== "all" ? `${bookById(bookId).en} voices saved 已保存` : "Ready to use offline 已可离线使用");
     }
   } catch {
     $("offlineMsg").textContent = "Couldn't finish saving. Check the internet and try again.";
   } finally {
     offlineBusy = false;
-    $("offlineAll").disabled = $("offlineVoice").disabled = false;
+    $("offlineAll").disabled = $("offlineVoice").disabled = $("offlineEverything").disabled = false;
     $("offlineProg").hidden = true;
     if (ok) renderOffline();
   }
@@ -794,6 +798,7 @@ async function init() {
   $("offlinePill").addEventListener("click", () => openAbout(true));
   $("offlineAll").addEventListener("click", () => makeOffline(null));
   $("offlineVoice").addEventListener("click", () => makeOffline(+$("offlineBook").value));
+  $("offlineEverything").addEventListener("click", () => makeOffline("all"));
   $("offlineRemove").addEventListener("click", removeOffline);
   renderOffline();
   $("about").addEventListener("click", (e) => { if (e.target === $("about")) $("about").close(); });

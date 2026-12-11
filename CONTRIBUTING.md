@@ -1,8 +1,13 @@
 # Helping with Bible Buddy
 
-Thank you for wanting to help! The biggest need is **recorded English narration**: 1,099 chapters from Leviticus to Revelation still have no recorded voice. You don't need to know any programming to help.
+Thank you for wanting to help! Every chapter now has a recorded English voice (mostly AI voices). The biggest needs now are:
+- **Ideas to make the app friendlier**: use the "💡 Suggest an idea" issue form. No programming needed.
+- **Human narration**: real voices are warmer than AI ones. If you'd like to record a chapter in your own voice, we'll use it in place of the AI recording.
 
-## Narrate a chapter
+## Ideas and suggestions
+Open an issue with the **"💡 Suggest an idea"** form. Tell us who it would help (for example "my grandmother" or "our Tuesday Bible study"), what's hard today, and what you'd like instead. Screenshots or sketches are welcome. Chinese or English is fine.
+
+## Narrate a chapter (in your own voice)
 
 ### 1. Claim a chapter
 Look at [NARRATION.md](NARRATION.md) for open chapters, then open a new issue with the **"Narrate a chapter"** template, for example `Narrate: Leviticus 1`. That tells others not to record the same chapter. Please claim a few chapters at a time, not a whole book.
