@@ -1,4 +1,4 @@
-import { createStore } from "./store.js?v=8";
+import { createStore } from "./store.js?v=9";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -601,34 +601,41 @@ function shellUrls() {
   urls.add("store.js" + v);
   return [...urls];
 }
+const voiceBooks = () => { try { return JSON.parse(localStorage.getItem("bb.offlineVoices") || "[]"); } catch { return []; } };
+const voiceFilesOf = (l, b) => l.voices.files.filter(([p]) => p.startsWith(`audio/en/${String(b).padStart(2, "0")}/`));
 async function renderOffline() {
   const st = offlineState();
+  const vb = voiceBooks();
   $("offlinePill").classList.toggle("on", !!st);
   if (offlineBusy) return;
   try {
     const l = await loadOfflineList();
-    const all = l.text.bytes + l.pictures.bytes + l.voices.bytes;
-    $("offlineAll").querySelector(".osize").textContent = `About ${mb(all)} needed.`;
-    $("offlineLite").textContent = `Text and pictures only (no recorded voices), about ${mb(l.text.bytes + l.pictures.bytes)} needed`;
-  } catch { /* offline and never downloaded: keep the placeholder text */ }
+    $("offlineAll").querySelector(".osize").textContent = `About ${mb(l.text.bytes + l.pictures.bytes)} needed.`;
+    const sel = $("offlineBook"), cur = sel.value || String(state.book);
+    sel.innerHTML = state.books.map((b) => {
+      const size = voiceFilesOf(l, b.id).reduce((a, [, n]) => a + n, 0);
+      return `<option value="${b.id}">${vb.includes(b.id) ? "✓ " : ""}${esc(b.en)} ${esc(b.zh)} (${mb(size)})</option>`;
+    }).join("");
+    sel.value = cur;
+  } catch { /* offline: keep what is shown */ }
+  const saved = vb.length ? ` Voices saved for: ${vb.map((id) => bookById(id).en).join(", ")}.` : "";
   if (st) {
-    const what = st.lite ? "Text and pictures" : "Everything (text, pictures and recorded voices)";
-    $("offlineMsg").textContent = `✓ ${what} saved on this device on ${new Date(st.at).toLocaleDateString()} (${mb(st.bytes)}). The app now works without internet. Tap the button again later to add anything new. 已可离线使用。`;
+    $("offlineMsg").textContent = `✓ The whole Bible text and pictures are saved on this device (${new Date(st.at).toLocaleDateString()}), so the app works without internet.${saved} 已可离线使用。`;
   } else {
-    $("offlineMsg").textContent = "Saves the whole Bible, the pictures and the recorded voices on this device, so the app works with no internet. Please use Wi-Fi. 下载后无网络也能使用（建议用 Wi-Fi）。";
+    $("offlineMsg").textContent = "Saves the whole Bible text and all the pictures on this device, so the app works with no internet. Then add recorded voices one book at a time below. Please use Wi-Fi. 下载后无网络也能使用（建议用 Wi-Fi）。";
   }
-  $("offlineRemove").hidden = !st;
+  $("offlineRemove").hidden = !st && !vb.length;
 }
-async function makeOffline(lite) {
+async function makeOffline(bookId) {
   if (offlineBusy) return;
   if (!("caches" in window)) { toast("This browser can't save the app for offline use"); return; }
   offlineBusy = true;
-  $("offlineAll").disabled = $("offlineLite").disabled = true;
+  $("offlineAll").disabled = $("offlineVoice").disabled = true;
   $("offlineProg").hidden = false;
   let ok = false;
   try {
     const l = await loadOfflineList();
-    const files = [...l.text.files, ...l.pictures.files, ...(lite ? [] : l.voices.files)];
+    const files = bookId ? voiceFilesOf(l, bookId) : [...l.text.files, ...l.pictures.files];
     const total = files.reduce((a, [, s]) => a + s, 0);
     try { await navigator.storage?.persist?.(); } catch {}
     const est = await navigator.storage?.estimate?.().catch(() => null);
@@ -640,9 +647,10 @@ async function makeOffline(lite) {
     for (const u of [...shellUrls(), ...FB_LIB]) { try { await cache.add(new Request(u, { cache: "reload" })); } catch {} }
     const have = new Set((await cache.keys()).map((r) => new URL(r.url).pathname.replace(/^\//, "")));
     let done = 0, doneBytes = 0, failed = 0, i = 0;
+    const what = bookId ? `${bookById(bookId).en} voices` : "Bible text and pictures";
     const show = () => {
-      $("offlineBar").style.width = `${(doneBytes / total) * 100}%`;
-      $("offlineMsg").textContent = `Saving… ${mb(doneBytes)} of ${mb(total)} (${done} of ${files.length} files). Please keep this page open. 正在下载，请勿关闭。`;
+      $("offlineBar").style.width = `${(doneBytes / Math.max(1, total)) * 100}%`;
+      $("offlineMsg").textContent = `Saving ${what}… ${mb(doneBytes)} of ${mb(total)} (${done} of ${files.length} files). Please keep this page open. 正在下载，请勿关闭。`;
     };
     const worker = async () => {
       while (i < files.length) {
@@ -669,15 +677,16 @@ async function makeOffline(lite) {
     if (failed) {
       $("offlineMsg").textContent = `${failed} files didn't download. Check the internet and tap the button again to finish.`;
     } else {
-      localStorage.setItem("bb.offline", JSON.stringify({ at: Date.now(), bytes: total, lite }));
+      if (bookId) localStorage.setItem("bb.offlineVoices", JSON.stringify([...new Set([...voiceBooks(), bookId])].sort((a, b) => a - b)));
+      else localStorage.setItem("bb.offline", JSON.stringify({ at: Date.now(), bytes: total }));
       ok = true;
-      toast("Ready to use offline 已可离线使用");
+      toast(bookId ? `${bookById(bookId).en} voices saved 已保存` : "Ready to use offline 已可离线使用");
     }
   } catch {
     $("offlineMsg").textContent = "Couldn't finish saving. Check the internet and try again.";
   } finally {
     offlineBusy = false;
-    $("offlineAll").disabled = $("offlineLite").disabled = false;
+    $("offlineAll").disabled = $("offlineVoice").disabled = false;
     $("offlineProg").hidden = true;
     if (ok) renderOffline();
   }
@@ -686,6 +695,7 @@ async function removeOffline() {
   if (!confirm("Remove the offline copy from this device? The app will need internet again.")) return;
   await caches.delete(OFFLINE_CACHE);
   localStorage.removeItem("bb.offline");
+  localStorage.removeItem("bb.offlineVoices");
   renderOffline();
   toast("Offline copy removed");
 }
@@ -782,8 +792,8 @@ async function init() {
   $("exportBtn").addEventListener("click", exportNotes);
   $("aboutBtn").addEventListener("click", () => openAbout(false));
   $("offlinePill").addEventListener("click", () => openAbout(true));
-  $("offlineAll").addEventListener("click", () => makeOffline(false));
-  $("offlineLite").addEventListener("click", () => makeOffline(true));
+  $("offlineAll").addEventListener("click", () => makeOffline(null));
+  $("offlineVoice").addEventListener("click", () => makeOffline(+$("offlineBook").value));
   $("offlineRemove").addEventListener("click", removeOffline);
   renderOffline();
   $("about").addEventListener("click", (e) => { if (e.target === $("about")) $("about").close(); });

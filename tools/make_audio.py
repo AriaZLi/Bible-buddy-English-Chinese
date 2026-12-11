@@ -32,7 +32,7 @@ def main():
     ap.add_argument("--max-dollars", type=float, default=4.0)
     ap.add_argument("--limit", type=int, default=0, help="only the first N verses (for a test)")
     a = ap.parse_args()
-    book = next(b for b in BOOKS if b["en"].lower() == a.book.lower())
+    book = BOOKS[int(a.book) - 1] if a.book.isdigit() else next(b for b in BOOKS if b["en"].lower() == a.book.lower())
     chs = json.loads((ROOT / "data" / "b" / f"{book['id']:02d}.json").read_text(encoding="utf-8"))
     out = ROOT / "audio" / "en" / f"{book['id']:02d}"
     out.mkdir(parents=True, exist_ok=True)
@@ -57,19 +57,24 @@ def main():
                 return f"{c}:{v}"
             except Exception as e:
                 msg = str(e)
-                if "insufficient_quota" in msg or "billing" in msg.lower():
+                if "insufficient_quota" in msg or "billing" in msg.lower() or "401" in msg or "api key" in msg.lower():
                     raise SystemExit("OpenAI credit ran out: " + msg[:200])
                 time.sleep(3 * (attempt + 1))
         return f"{c}:{v} FAILED"
 
     done = 0
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(10) as pool:
         for res in pool.map(one, jobs):
             done += 1
             if done % 50 == 0 or "FAILED" in res:
                 print(f"[{done}/{len(jobs)}] {res}", flush=True)
-    have = sorted({int(p.name) for p in (ROOT / "audio" / "en").iterdir() if p.is_dir() and any(p.iterdir())})
-    (ROOT / "data" / "audio.json").write_text(json.dumps({"en": have}), encoding="utf-8")
+    meta_p = ROOT / "data" / "audio.json"
+    meta = json.loads(meta_p.read_text(encoding="utf-8"))
+    complete = all((out / f"{c:03d}-{v:03d}.mp3").exists() for c, ch in enumerate(chs, 1) for v in range(1, len(ch) + 1))
+    if complete:  # list a book only once every verse has a clip
+        meta["en"] = sorted(set(meta.get("en", [])) | {book["id"]})
+        meta_p.write_text(json.dumps(meta), encoding="utf-8")
+    print("book complete" if complete else "book still has verses missing", flush=True)
     print("done", flush=True)
 
 

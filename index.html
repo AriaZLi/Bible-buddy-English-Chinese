@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Noto+Serif+SC:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <div id="bg" aria-hidden="true"><div id="bgImg"></div><div id="bgShade"></div></div>
@@ -142,7 +142,9 @@
   <h3 id="offlineHead">Use without internet 离线使用</h3>
   <div id="offlineBox" class="offline">
     <button type="button" id="offlineAll" class="obtn">⬇ Make it offline available. <span class="osize">About … needed.</span></button>
-    <button type="button" id="offlineLite" class="link">Text and pictures only (no recorded voices), about … needed</button>
+    <div class="orow"><span class="small">Recorded voices, one book at a time 朗读录音（按卷下载）:</span>
+      <select id="offlineBook" aria-label="Book"></select>
+      <button type="button" id="offlineVoice" class="ghost">⬇ Save voices</button></div>
     <div id="offlineProg" class="oprog" hidden><div id="offlineBar"></div></div>
     <p id="offlineMsg" class="small muted"></p>
     <button type="button" id="offlineRemove" class="link" hidden>Remove the offline copy 删除离线内容</button>
@@ -154,7 +156,7 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="firebase-config.js?v=8"></script>
-<script type="module" src="app.js?v=8"></script>
+<script src="firebase-config.js?v=9"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>

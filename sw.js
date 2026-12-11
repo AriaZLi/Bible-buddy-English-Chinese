@@ -2,7 +2,7 @@
 // - App shell: network first, falls back to any cached copy.
 // - Bible text, pictures, voices and the Firebase library: cache first.
 // - "bb-offline" holds the full offline download made from the ? window; it survives app updates.
-const CACHE = "bb-v8";
+const CACHE = "bb-v9";
 const OFFLINE = "bb-offline";
 const SHELL = ["./", "index.html", "style.css", "app.js", "store.js", "firebase-config.js", "data/books.json", "manifest.webmanifest", "icons/icon.svg"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));

@@ -203,6 +203,8 @@ mark.w { background: var(--speak); color: inherit; border-radius: 3px; padding: 
 .obtn { background: var(--accent); color: var(--paper-solid); border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 600; text-align: left; }
 .obtn:disabled { opacity: 0.6; }
 .obtn .osize { font-weight: 400; opacity: 0.9; }
+.orow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.orow select { max-width: 100%; padding: 6px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); }
 .oprog { width: 100%; height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
 #offlineBar { height: 100%; width: 0; background: var(--accent); transition: width 0.3s; }
 #offlinePill.on { background: #f3e5c8; color: #2a2017; }
